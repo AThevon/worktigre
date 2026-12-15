@@ -1,56 +1,56 @@
 # update-website
 
-Met à jour le site officiel wt-site suite aux changements du package worktigre.
+Updates the official wt-site website after changes to the worktigre package.
 
 ## Instructions
 
-Tu dois effectuer les étapes suivantes :
+Follow these steps:
 
-### 1. Analyser les changements récents sur worktigre
+### 1. Review the recent worktigre changes
 
-- Lire les commits récents avec `git log --oneline -10`
-- Identifier les changements importants (nouvelles features, corrections de bugs, modifications de comportement)
-- Lire le fichier `wt.sh` pour comprendre les fonctionnalités actuelles
-- Lire le `README.md` pour voir la documentation actuelle du package
+- Read the recent commits with `git log --oneline -10`
+- Spot the important changes (new features, bug fixes, behavior changes)
+- Read `wt.sh` to understand the current features
+- Read `README.md` for the current package documentation
 
-### 2. Naviguer vers le projet wt-site
+### 2. Go to the wt-site project
 
-- Aller dans le dossier `../wt-site` (par rapport au projet worktigre actuel)
-- Vérifier que tu es sur la branche main et que le repo est à jour avec `git pull`
+- Go to the `../wt-site` folder (relative to the current worktigre project)
+- Check that you are on the main branch and that the repo is up to date with `git pull`
 
-### 3. Créer une branche pour les modifications
+### 3. Create a branch for the changes
 
-- Créer une nouvelle branche avec un nom descriptif basé sur les changements, par exemple : `update-docs-v1.x.x` ou `sync-website-[feature]`
+- Create a new branch with a descriptive name based on the changes, for example `update-docs-v1.x.x` or `sync-website-[feature]`
 
-### 4. Mettre à jour le site web
+### 4. Update the website
 
-Analyser et mettre à jour les fichiers suivants selon les changements détectés :
+Review and update the following files according to the changes found:
 
-**Homepage** (`src/app/page.tsx` ou similaire) :
-- Mettre à jour les features mises en avant
-- Actualiser les exemples si nécessaire
-- Vérifier que les badges de version sont corrects
+**Homepage** (`src/app/page.tsx` or similar):
+- Update the highlighted features
+- Refresh the examples if needed
+- Check that the version badges are correct
 
-**Documentation** (`docs/` ou `src/app/docs/`) :
-- Mettre à jour la documentation des commandes
-- Ajouter/modifier les exemples d'utilisation
-- Documenter les nouvelles options ou flags
-- Mettre à jour les instructions d'installation si nécessaire
+**Documentation** (`docs/` or `src/app/docs/`):
+- Update the command documentation
+- Add or edit usage examples
+- Document new options or flags
+- Update the install instructions if needed
 
-### 5. Commit et Push
+### 5. Commit and push
 
-- Faire un commit avec un message clair décrivant les mises à jour
-- Pousser la branche sur le remote
+- Commit with a clear message describing the updates
+- Push the branch to the remote
 
-### 6. Créer la Pull Request
+### 6. Create the pull request
 
-- Utiliser `gh pr create` pour créer une PR
-- Le titre doit être descriptif (ex: "docs: sync website with worktigre v1.4.0 changes")
-- Le body doit lister les changements effectués sur le site
+- Use `gh pr create` to create a PR
+- The title must be descriptive (e.g. "docs: sync website with worktigre v1.4.0 changes")
+- The body must list the changes made to the website
 
-## Notes importantes
+## Important notes
 
-- Toujours vérifier que le site compile correctement avant de créer la PR
-- Ne pas modifier le style ou le design sauf si c'est explicitement demandé
-- Se concentrer sur le contenu et la documentation
-- Retourner l'URL de la PR à la fin
+- Always check that the website builds before creating the PR
+- Do not change the style or the design unless explicitly asked
+- Focus on content and documentation
+- Return the PR URL at the end

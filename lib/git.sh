@@ -7,7 +7,7 @@
 
 setup_cli_auth() {
   if has_cli; then
-    return 0  # Déjà authentifié
+    return 0  # Already authenticated
   fi
 
   local platform cli_name platform_name
@@ -258,7 +258,7 @@ _wt_branch_state() {
   fi
 }
 
-# Une ligne du menu: "<icone> <branche>[ *]<TAB><chemin absolu>"
+# One menu line: "<icon> <branch>[ *]<TAB><absolute path>"
 # Usage: format_worktree_line <path> [<branch>]  (branch read from git if omitted)
 format_worktree_line() {
   local wt_path="$1" branch
@@ -405,7 +405,7 @@ copy_env_to_worktree() {
 }
 
 # =============================================================================
-# Helpers de création
+# Creation helpers
 # =============================================================================
 
 # Absolute path for a new worktree folder <name>, next to the main worktree or
@@ -525,10 +525,10 @@ _wt_fetch_commit() {
 }
 
 # =============================================================================
-# Actions de création - retournent le path sur stdout
+# Creation actions - print the path on stdout
 # =============================================================================
 
-# Créer un worktree à partir de la branche actuelle (duplicate)
+# Create a worktree from the current branch (duplicate)
 create_from_current() {
   local current_branch head
   current_branch=$(git branch --show-current 2>/dev/null)
@@ -540,7 +540,7 @@ create_from_current() {
   timestamp=$(date +%Y%m%d-%H%M%S)
   sanitized="${current_branch:-detached}"
   sanitized="${sanitized//\//-}"
-  # Toujours créer à côté du repo PRINCIPAL
+  # Always create next to the MAIN repo
   worktree_path=$(_wt_new_worktree_path "${REPO_NAME}-${sanitized}-copy-${timestamp}")
   local new_branch="temp/${sanitized}-${timestamp}"
 
@@ -549,10 +549,10 @@ create_from_current() {
   _wt_add_worktree --no-track -b "$new_branch" "$worktree_path" "$head" || return 1
   ui_box "Worktree created" "$worktree_path" "Branch: $new_branch"
   copy_env_to_worktree "$worktree_path"
-  echo "$worktree_path"  # SEUL output sur stdout
+  echo "$worktree_path"  # ONLY output on stdout
 }
 
-# Créer un worktree à partir d'une branche
+# Create a worktree from a branch
 create_from_branch() {
   if [[ "${WT_AUTO_FETCH:-true}" != "false" ]]; then
     msg "Fetching branches..."
@@ -584,7 +584,7 @@ create_from_branch() {
   local_name="${ref#*$'\t'}"
   ref="${ref%%$'\t'*}"
 
-  # Branche déjà ouverte dans un worktree: y aller
+  # Branch already open in a worktree: go there
   local existing
   if existing=$(_wt_branch_worktree "$local_name"); then
     msg "Branch '$local_name' is already open at: $existing"
@@ -593,7 +593,7 @@ create_from_branch() {
   fi
 
   local worktree_path
-  # Toujours créer à côté du repo PRINCIPAL
+  # Always create next to the MAIN repo
   worktree_path=$(_wt_new_worktree_path "${REPO_NAME}-${local_name//\//-}")
 
   msg "Creating worktree..."
@@ -607,12 +607,12 @@ create_from_branch() {
   fi
   ui_box "Worktree created" "$worktree_path" "Branch: $local_name"
   copy_env_to_worktree "$worktree_path"
-  echo "$worktree_path"  # SEUL output sur stdout
+  echo "$worktree_path"  # ONLY output on stdout
 }
 
-# Créer un worktree avec une nouvelle branche
+# Create a worktree with a new branch
 create_new_branch() {
-  # 1. Input nom de branche
+  # 1. Branch name input
   local input_branch_name
   input_branch_name=$(ui_input "Branch name:" "feature/...") || { msg "Cancelled"; return 1; }
   input_branch_name=$(_wt_trim "$input_branch_name")
@@ -626,7 +626,7 @@ create_new_branch() {
     return 1
   fi
 
-  # 2. Sélectionner branche de base
+  # 2. Pick the base branch
   if [[ "${WT_AUTO_FETCH:-true}" != "false" ]]; then
     msg "Fetching branches..."
     git fetch --all --prune >/dev/null 2>&1
@@ -659,7 +659,7 @@ create_new_branch() {
         --preview-window=right:50%)
   local rc=$?
 
-  # Esc / Ctrl-C (ou erreur fzf): annuler, rien n'est créé
+  # Esc / Ctrl-C (or fzf error): cancel, nothing is created
   if [[ $rc -ne 0 || -z "$selected" ]]; then
     msg "Cancelled"
     return 1
@@ -669,7 +669,7 @@ create_new_branch() {
   local base_ref="${selected#*$'\t'}"
   base_ref="${base_ref%%$'\t'*}"
 
-  # 3. Incrémenter si la branche existe déjà
+  # 3. Increment if the branch already exists
   local branch_name="$input_branch_name"
   local counter=2
   while git show-ref --verify --quiet "refs/heads/$branch_name" 2>/dev/null || \
@@ -678,7 +678,7 @@ create_new_branch() {
     ((counter++))
   done
 
-  # 4. Créer le worktree
+  # 4. Create the worktree
   local worktree_path
   worktree_path=$(_wt_new_worktree_path "${REPO_NAME}-${branch_name//\//-}")
 
@@ -689,7 +689,7 @@ create_new_branch() {
   _wt_add_worktree --no-track -b "$branch_name" "$worktree_path" "$base_ref" || return 1
   ui_box "Worktree created" "$worktree_path" "Branch: $branch_name (from $base_label)"
   copy_env_to_worktree "$worktree_path"
-  echo "$worktree_path"  # SEUL output sur stdout
+  echo "$worktree_path"  # ONLY output on stdout
 }
 
 # PR/MR from the same repository: local branch = head branch, tracking origin.
@@ -704,7 +704,7 @@ _wt_pr_same_repo() {
   fi
 
   local worktree_path
-  # Toujours créer à côté du repo PRINCIPAL, avec préfixe "reviewing"
+  # Always create next to the MAIN repo, with the "reviewing" prefix
   worktree_path=$(_wt_new_worktree_path "${REPO_NAME}-reviewing-${pr_branch//\//-}")
 
   msg "Creating worktree..."
@@ -802,7 +802,7 @@ _wt_pr_fork() {
   echo "$worktree_path"
 }
 
-# Créer un worktree depuis une PR/MR
+# Create a worktree from a PR/MR
 # Usage: create_from_pr <head_branch> <num> [<cross 0|1>]  -> path on stdout
 create_from_pr() {
   local pr_branch="${1#origin/}"
@@ -841,13 +841,13 @@ _wt_issue_worktree() {
   return 1
 }
 
-# Créer un worktree depuis une issue
+# Create a worktree from an issue
 create_from_issue() {
   local issue_num="${1#[#!]}"
   local issue_title="$2"
   local _feature_prefix="${WT_FEATURE_PREFIX:-feature/}"
 
-  # Reprendre le worktree déjà ouvert pour cette issue
+  # Resume the worktree already open for this issue
   local existing
   if existing=$(_wt_issue_worktree "${_feature_prefix}${issue_num}"); then
     msg "Using existing worktree for issue #$issue_num: $existing"
@@ -855,13 +855,13 @@ create_from_issue() {
     return 0
   fi
 
-  # Créer un slug à partir du titre
+  # Build a slug from the title
   local slug
   slug=$(_wt_slugify "$issue_title")
   local base_branch_name="${_feature_prefix}${issue_num}-${slug}"
   local branch_name="$base_branch_name"
 
-  # Incrémenter si la branche existe déjà
+  # Increment if the branch already exists
   local counter=2
   while git -C "$MAIN_REPO" show-ref --verify --quiet "refs/heads/$branch_name" 2>/dev/null || \
         git -C "$MAIN_REPO" show-ref --verify --quiet "refs/remotes/origin/$branch_name" 2>/dev/null; do
@@ -872,7 +872,7 @@ create_from_issue() {
   local worktree_path
   worktree_path=$(_wt_new_worktree_path "${REPO_NAME}-${branch_name//\//-}")
 
-  # Base: origin/<default> à jour (WT_AUTO_FETCH), sinon la branche locale
+  # Base: up-to-date origin/<default> (WT_AUTO_FETCH), otherwise the local branch
   local default_branch base
   default_branch=$(get_default_branch)
   if [[ "${WT_AUTO_FETCH:-true}" != "false" ]]; then
@@ -896,5 +896,5 @@ create_from_issue() {
   _wt_add_worktree --no-track -b "$branch_name" "$worktree_path" "$base" || return 1
   ui_box "Worktree created" "$worktree_path" "Branch: $branch_name"
   copy_env_to_worktree "$worktree_path"
-  echo "$worktree_path"  # SEUL output sur stdout
+  echo "$worktree_path"  # ONLY output on stdout
 }

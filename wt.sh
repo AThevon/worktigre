@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # =============================================================================
-# worktigre - Git Worktree Manager avec fzf
+# worktigre - Git Worktree Manager with fzf
 # =============================================================================
-# Le script retourne UNIQUEMENT le path vers lequel naviguer sur stdout
-# Tous les messages vont sur stderr pour ne pas polluer le résultat
+# The script prints ONLY the path to navigate to on stdout
+# Every message goes to stderr so the result stays clean
 # =============================================================================
 
 VERSION="2.3.0"
@@ -213,7 +213,7 @@ _wt_version_gt() {
 }
 
 # =============================================================================
-# Options de ligne de commande
+# Command line options
 # =============================================================================
 
 if [[ "$1" == "--version" || "$1" == "-v" ]]; then
@@ -662,7 +662,7 @@ _wt_check_deps() {
 }
 
 # =============================================================================
-# Menu principal
+# Main menu
 # =============================================================================
 
 main_menu() {
@@ -689,7 +689,7 @@ main_menu() {
 
     # Actions: "<label>\t@<id>" (field 2 tells them apart from worktree paths)
     local actions=""
-    actions+=$'\n'""  # Ligne vide comme séparateur
+    actions+=$'\n'""  # Empty line as a separator
     actions+=$'\n'"${C_GREEN}+${C_RESET} Create a worktree"$'\t'"@create"
     actions+=$'\n'"${C_ORANGE}⧉${C_RESET} Manage stashes"$'\t'"@stash"
     if [[ "$secondary_count" -ge 1 ]]; then
@@ -700,7 +700,7 @@ main_menu() {
 
     local menu="${worktrees_formatted}${actions}"
 
-    # Header avec nom du repo
+    # Header with the repo name
     local pr_term
     pr_term=$(get_pr_term)
     local header="${C_ORANGE}wt${C_RESET} ${C_DIM}v${VERSION}${C_RESET} ${C_DIM}│${C_RESET} ${C_BOLD}${REPO_NAME}${C_RESET}"
@@ -889,7 +889,7 @@ EOF
 }
 
 # =============================================================================
-# Point d'entrée
+# Entry point
 # =============================================================================
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then

@@ -78,8 +78,8 @@ issue_preview() {
 # Claude Code Integration
 # =============================================================================
 
-# Sélecteur de mode Claude avec fzf
-# Retourne le mode sélectionné ou vide si annulé
+# Claude mode picker with fzf
+# Prints the selected mode, or nothing if cancelled
 select_claude_mode() {
   local context_type="$1"  # pr-review, pr-work, issue-work
   local context_num="$2"
@@ -175,7 +175,7 @@ select_claude_mode() {
 }
 
 # =============================================================================
-# Menu Review PR
+# Review PR menu
 # =============================================================================
 
 select_pr_action() {
@@ -288,7 +288,7 @@ menu_review_pr() {
     return 1
   fi
 
-  # Boucle pour permettre Ctrl+O sans quitter
+  # Loop so Ctrl+O works without leaving
   local header="${C_BOLD}Open ${pr_term}s${C_RESET}"
   local footer="Enter select · ^O browser"
   while true; do
@@ -495,7 +495,7 @@ menu_from_issue() {
     return 1
   fi
 
-  # Boucle pour permettre Ctrl+O sans quitter
+  # Loop so Ctrl+O works without leaving
   local header="${C_BOLD}Open Issues${C_RESET}"
   local footer="Enter select · ^O browser"
   while true; do
@@ -576,7 +576,7 @@ menu_from_issue() {
 }
 
 # =============================================================================
-# Menu Créer un worktree
+# Create worktree menu
 # =============================================================================
 
 menu_create_worktree() {
@@ -653,7 +653,7 @@ menu_create_worktree() {
 }
 
 # =============================================================================
-# Actions de suppression - retournent le repo principal pour y naviguer
+# Delete actions - print the main repo so the shell can navigate to it
 # =============================================================================
 
 # True when <path> is a locked worktree in `git worktree list --porcelain`

@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # lib/stash.sh - Stash management
 #
-# Contrat stdout: menu_stash n'écrit sur stdout que le chemin d'un worktree à
-# ouvrir. Toutes les sorties git vont sur stderr, less et claude sur le TTY.
-# Les stashes sont identifiés par leur sha: les index stash@{N} bougent à
-# chaque push/drop, la ref est résolue juste avant chaque action.
+# Stdout contract: menu_stash only prints on stdout the path of a worktree to
+# open. All git output goes to stderr, less and claude run on the TTY.
+# Stashes are identified by their sha: stash@{N} indexes shift on every
+# push/drop, so the ref is resolved right before each action.
 
-# Chemin absolu de ce fichier: les previews fzf le re-sourcent pour appeler
-# les mêmes fonctions que le menu
+# Absolute path of this file: fzf previews re-source it to call the same
+# functions as the menu
 case "${BASH_SOURCE[0]}" in
   /*) _WT_STASH_LIB="${BASH_SOURCE[0]}" ;;
   *)  _WT_STASH_LIB="$PWD/${BASH_SOURCE[0]}" ;;
 esac
 
-# Raccourcis du menu stash, partagés par la liste et le sous-menu d'actions
-# (--expect, aide '?', libellés et touches du sous-menu sont générés depuis
-# cette table).
-# Format: touche|affichage|action|portée|section de l'aide|libellé court|libellé
-# Portée "stash" = action sur un stash (aussi dans le sous-menu), "global" =
-# liste seulement. L'ordre est celui du sous-menu.
+# Stash menu shortcuts, shared by the list and the actions submenu
+# (--expect, the '?' help, submenu labels and keys are all generated from
+# this table).
+# Format: key|display|action|scope|help section|short label|label
+# Scope "stash" = action on a stash (also in the submenu), "global" = list
+# only. The order is the one of the submenu.
 _STASH_KEYMAP='ctrl-a|^A|apply|stash|ACTIONS|apply|Apply (keep stash)
 ctrl-p|^P|pop|stash|ACTIONS|pop|Pop (apply and remove)
 ctrl-l|^L|claude|stash|ADVANCED|claude|Apply + resolve conflicts with Claude
@@ -35,7 +35,7 @@ ctrl-e|^E|partial|global|CREATE|partial|Partial stash (select files)'
 # Stash Management - Keymap helpers
 # =============================================================================
 
-# Touches pour --expect: _stash_keys all|stash|global
+# Keys for --expect: _stash_keys all|stash|global
 _stash_keys() {
   local filter="$1" key hint action scope rest out=""
   while IFS='|' read -r key hint action scope rest; do
@@ -45,7 +45,7 @@ _stash_keys() {
   printf '%s\n' "$out"
 }
 
-# Action associée à une touche fzf
+# Action bound to an fzf key
 _stash_key_action() {
   local want="$1" key hint action rest
   while IFS='|' read -r key hint action rest; do
@@ -57,7 +57,7 @@ _stash_key_action() {
   return 1
 }
 
-# Footer "^A apply · ^P pop ..." pour les actions données
+# Footer "^A apply · ^P pop ..." for the given actions
 _stash_footer() {
   local a key hint action scope section short label out=""
   for a in "$@"; do
@@ -68,7 +68,7 @@ _stash_footer() {
   printf '%s\n' "$out"
 }
 
-# Aide complète du raccourci '?'
+# Full help of the '?' shortcut
 _stash_help() {
   local bar="━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   local sec key hint action scope section short label underline i
@@ -93,7 +93,7 @@ _stash_help() {
 # Stash Management - Helper functions
 # =============================================================================
 
-# Âge lisible depuis un timestamp: _stash_age <epoch> [now] -> _STASH_AGE
+# Readable age from a timestamp: _stash_age <epoch> [now] -> _STASH_AGE
 _stash_age() {
   local ts="$1" now="${2:-}" diff
   [[ -n "$now" ]] || now=$(date +%s)
@@ -116,9 +116,9 @@ _stash_age() {
   fi
 }
 
-# Découpe le sujet reflog d'un stash ("WIP on <branche>: ..." sans message,
-# "On <branche>: <message>" avec -m) -> _STASH_BRANCH et _STASH_MSG.
-# Un nom de branche ne contient jamais ':', on coupe donc au premier ': '.
+# Split the reflog subject of a stash ("WIP on <branch>: ..." without message,
+# "On <branch>: <message>" with -m) -> _STASH_BRANCH and _STASH_MSG.
+# A branch name never contains ':', so cut at the first ': '.
 _stash_split_subject() {
   local subj="$1" rest
   _STASH_BRANCH=""
@@ -134,7 +134,7 @@ _stash_split_subject() {
   fi
 }
 
-# Retrouve un stash par son sha -> _STASH_REF (stash@{N}), _STASH_CT, _STASH_SUBJ
+# Find a stash by its sha -> _STASH_REF (stash@{N}), _STASH_CT, _STASH_SUBJ
 _stash_lookup() {
   local want="$1" ref sha ct subj
   [[ -n "$want" ]] || return 1
@@ -149,7 +149,7 @@ _stash_lookup() {
   return 1
 }
 
-# Ref courante d'un stash, ou message d'erreur si la liste a changé
+# Current ref of a stash, or an error message if the list changed
 _stash_ref_of() {
   if _stash_lookup "$1"; then
     printf '%s\n' "$_STASH_REF"
@@ -159,7 +159,7 @@ _stash_ref_of() {
   return 1
 }
 
-# Lignes de $2 présentes dans $1 (sans fork, chemins pris littéralement)
+# Lines of $2 present in $1 (no fork, paths taken literally)
 _stash_common_lines() {
   local line
   while IFS= read -r line; do
@@ -170,7 +170,7 @@ _stash_common_lines() {
   done <<< "$2"
 }
 
-# Liste de chemins (une par ligne) jointe par ", "
+# List of paths (one per line) joined with ", "
 _stash_join() {
   local line out=""
   while IFS= read -r line; do
@@ -179,7 +179,7 @@ _stash_join() {
   printf '%s\n' "$out"
 }
 
-# Liste de chemins affichée "  ! chemin" (preview)
+# List of paths printed as "  ! path" (preview)
 _stash_print_files() {
   local line
   while IFS= read -r line; do
@@ -187,16 +187,16 @@ _stash_print_files() {
   done <<< "$1"
 }
 
-# Nombre de fichiers (suivis + untracked) de chaque stash, une ligne par stash
-# dans l'ordre de la liste. Une seule commande git pour tous les stashes.
-# $1 = sortie de git stash list --format='%gd%x09%H%x09%P...'
+# File count (tracked + untracked) of each stash, one line per stash in list
+# order. A single git command for all the stashes.
+# $1 = output of git stash list --format='%gd%x09%H%x09%P...'
 _stash_file_counts() {
   local raw="$1" input="" owners="" i=0 ref sha parents rest p1 p3
   while IFS=$'\t' read -r ref sha parents rest; do
     [[ -n "$sha" ]] || continue
     read -r p1 _ p3 <<< "$parents"
-    # "<commit> <parent>": diff du stash contre sa base. Le 3e parent (stash -u)
-    # porte les fichiers untracked, comparé à l'arbre vide grâce à --root.
+    # "<commit> <parent>": diff of the stash against its base. The 3rd parent
+    # (stash -u) holds the untracked files, compared to the empty tree by --root.
     input+="$sha $p1"$'\n'
     owners+="$i "
     if [[ -n "$p3" ]]; then
@@ -215,7 +215,7 @@ _stash_file_counts() {
       END { for (j = 0; j < n; j++) print c[j] + 0 }'
 }
 
-# Génère la liste formatée des stashes: "<affichage><TAB><sha>"
+# Build the formatted stash list: "<display><TAB><sha>"
 _format_stash_list() {
   local raw now
   raw=$(git stash list --format='%gd%x09%H%x09%P%x09%ct%x09%gs' 2>/dev/null)
@@ -236,7 +236,7 @@ _format_stash_list() {
     branch="$_STASH_BRANCH"
     message="${_STASH_MSG//$'\t'/ }"
 
-    # Tronquer la branche et le message si trop longs
+    # Truncate the branch and the message when too long
     [[ ${#branch} -gt 12 ]] && branch="${branch:0:9}..."
     [[ ${#message} -gt 40 ]] && message="${message:0:37}..."
 
@@ -247,12 +247,12 @@ _format_stash_list() {
   done <<< "$raw"
 }
 
-# Conflits prévisibles avant d'appliquer un stash, une ligne par fichier:
-#   blocked<TAB>fichier   git refusera l'apply: modif locale non stagée sur un
-#                         fichier du stash, fichier untracked du stash déjà
-#                         présent, ou conflit non résolu dans l'index
-#   conflict<TAB>fichier  modifié par le stash ET depuis sa base (commits ou
-#                         index): conflit probable à l'apply
+# Conflicts to expect before applying a stash, one line per file:
+#   blocked<TAB>file   git will refuse the apply: unstaged local change on a
+#                      file of the stash, untracked file of the stash already
+#                      present, or unresolved conflict in the index
+#   conflict<TAB>file  changed by the stash AND since its base (commits or
+#                      index): likely conflict on apply
 _stash_conflicts() {
   local sha="$1" top base untracked f
   top=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
@@ -265,7 +265,7 @@ _stash_conflicts() {
   unmerged=$(git -C "$top" -c core.quotePath=false diff --name-only --diff-filter=U 2>/dev/null)
 
   blocked=$(_stash_common_lines "$local_files" "$stash_files")
-  # Un conflit non résolu bloque tout apply, même hors des fichiers du stash
+  # An unresolved conflict blocks any apply, even outside the stash files
   while IFS= read -r f; do
     [[ -n "$f" ]] || continue
     case $'\n'"$blocked"$'\n' in
@@ -295,7 +295,7 @@ _stash_conflicts() {
   done <<< "$(_stash_common_lines "$moved" "$stash_files")"
 }
 
-# Fichiers d'un type ("blocked" ou "conflict") dans la sortie de _stash_conflicts
+# Files of one kind ("blocked" or "conflict") in the output of _stash_conflicts
 _stash_conflict_files() {
   local kind="$1" k f
   while IFS=$'\t' read -r k f; do
@@ -303,8 +303,8 @@ _stash_conflict_files() {
   done <<< "$2"
 }
 
-# Patch complet d'un stash (fichiers suivis + untracked) sur stdout.
-# Les options restantes sont passées à git diff (--color, --binary...).
+# Full patch of a stash (tracked + untracked files) on stdout.
+# Remaining options are passed to git diff (--color, --binary...).
 _stash_patch() {
   local sha="$1"
   shift
@@ -317,8 +317,8 @@ _stash_patch() {
   fi
 }
 
-# Dossier d'export des patchs: hors du working tree, pour qu'un patch ne soit
-# ni vu comme untracked ni avalé par le prochain stash -u
+# Export folder for patches: outside the working tree, so a patch is neither
+# seen as untracked nor swallowed by the next stash -u
 _stash_export_dir() {
   if [[ -d "$HOME/Downloads" && -w "$HOME/Downloads" ]]; then
     printf '%s\n' "$HOME/Downloads"
@@ -328,7 +328,7 @@ _stash_export_dir() {
   fi
 }
 
-# Preview d'un stash dans la liste (lancée par fzf via re-source de ce fichier)
+# Preview of a stash in the list (run by fzf by re-sourcing this file)
 _stash_preview() {
   local sha="$1"
   [[ -n "$sha" ]] || return 0
@@ -423,7 +423,7 @@ _stash_preview() {
   done <<< "$untracked_stat"
 }
 
-# Description d'une action du sous-menu (preview)
+# Description of a submenu action (preview)
 _stash_action_info() {
   local action="$1" sha="$2"
   case "$action" in
@@ -508,10 +508,10 @@ _stash_action_info() {
 # Stash Management - Actions
 # =============================================================================
 
-# Créer un stash de tous les changements (untracked inclus)
+# Create a stash of all changes (untracked included)
 _stash_create_all() {
   local stash_msg before after rc
-  # Esc / Ctrl+C sur le message = annuler
+  # Esc / Ctrl+C on the message = cancel
   stash_msg=$(ui_input "Stash message:" "optional") || return 0
   before=$(git rev-parse -q --verify refs/stash 2>/dev/null)
   local -a args=(stash push -q -u)
@@ -528,12 +528,12 @@ _stash_create_all() {
   fi
 }
 
-# Créer un stash partiel (sélection de fichiers)
+# Create a partial stash (file selection)
 _stash_partial() {
   local top
   top=$(git rev-parse --show-toplevel 2>/dev/null) || return 1
 
-  # Tous les chemins relatifs à la racine, quel que soit le dossier courant
+  # All paths relative to the root, whatever the current folder
   local all_files
   all_files=$( {
     git -C "$top" -c core.quotePath=false diff --name-only
@@ -583,7 +583,7 @@ _stash_partial() {
     [[ -n "$f" ]] && files+=("$f")
   done <<< "$selected"
 
-  # -u avec pathspec stashe aussi les untracked sélectionnés, sans git add
+  # -u with a pathspec also stashes the selected untracked files, without git add
   local before after rc
   before=$(git rev-parse -q --verify refs/stash 2>/dev/null)
   local -a args=(stash push -q -u)
@@ -600,15 +600,15 @@ _stash_partial() {
   fi
 }
 
-# Applique un stash: _stash_apply apply|pop <sha>
-# Retour: 0 = appliqué, 2 = appliqué avec conflits, 1 = erreur
+# Apply a stash: _stash_apply apply|pop <sha>
+# Returns: 0 = applied, 2 = applied with conflicts, 1 = error
 _stash_apply() {
   local cmd="$1" sha="$2" ref top blocked
   ref=$(_stash_ref_of "$sha") || return 1
   top=$(git rev-parse --show-toplevel 2>/dev/null)
 
-  # git refuserait l'apply, mais après avoir parfois déjà restauré une partie
-  # des fichiers: on refuse avant de toucher au working tree
+  # git would refuse the apply, but sometimes after restoring part of the
+  # files: refuse before touching the working tree
   blocked=$(_stash_conflict_files blocked "$(_stash_conflicts "$sha")")
   if [[ -n "$blocked" ]]; then
     msg_error "Cannot apply $ref, local changes would be overwritten: $(_stash_join "$blocked")"
@@ -634,7 +634,7 @@ _stash_apply() {
   return 1
 }
 
-# Apply + résolution des conflits par Claude
+# Apply + conflict resolution by Claude
 _stash_resolve_with_claude() {
   local sha="$1" ref rc
   ref=$(_stash_ref_of "$sha") || return 1
@@ -675,14 +675,14 @@ _stash_resolve_with_claude() {
   msg_info "Launching Claude to resolve the conflicts..."
   (
     cd "$top" || exit 1
-    # Caches de cette session wt, inutiles à Claude
+    # Caches of this wt session, useless to Claude
     unset _WT_FZF_FOOTER _WT_PLATFORM _WT_DEFAULT_BRANCH _WT_CACHE_REPO
     claude ${flags[@]+"${flags[@]}"} "$prompt" <"$tty" >"$tty" 2>"$tty"
   )
 }
 
-# Créer un worktree depuis un stash, comme les autres créations de wt.
-# Seul stdout: le chemin du worktree.
+# Create a worktree from a stash, like the other wt creations.
+# Only stdout: the worktree path.
 _stash_worktree() {
   local sha="$1" ref
   ref=$(_stash_ref_of "$sha") || return 1
@@ -695,7 +695,7 @@ _stash_worktree() {
     return 1
   fi
 
-  # Incrémenter si la branche existe déjà
+  # Increment if the branch already exists
   local branch_name="$input_name" counter=2
   while git show-ref --verify --quiet "refs/heads/$branch_name" 2>/dev/null || \
         git show-ref --verify --quiet "refs/remotes/origin/$branch_name" 2>/dev/null; do
@@ -703,12 +703,12 @@ _stash_worktree() {
     counter=$((counter + 1))
   done
 
-  # Même emplacement que les autres créations (WT_WORKTREE_DIR relatif pris
-  # depuis le repo principal, suffixe -2 si le dossier est déjà pris)
+  # Same location as the other creations (relative WT_WORKTREE_DIR resolved
+  # from the main repo, -2 suffix if the folder is already taken)
   local wt_path
   wt_path=$(_wt_new_worktree_path "${REPO_NAME}-${branch_name//\//-}")
 
-  # Base = commit parent du stash: l'apply est toujours propre
+  # Base = parent commit of the stash: the apply is always clean
   msg "Creating worktree with new branch '$branch_name' from the stash base..."
   _wt_add_worktree --no-track -b "$branch_name" "$wt_path" "${sha}^1" || return 1
   copy_env_to_worktree "$wt_path"
@@ -729,8 +729,8 @@ _stash_worktree() {
   printf '%s\n' "$wt_path"
 }
 
-# Créer une branche depuis un stash (dans le worktree courant)
-# Retour 3 = quitter le menu stash
+# Create a branch from a stash (in the current worktree)
+# Return 3 = leave the stash menu
 _stash_branch() {
   local sha="$1" ref branch_name
   ref=$(_stash_ref_of "$sha") || return 1
@@ -744,7 +744,7 @@ _stash_branch() {
   return 1
 }
 
-# Supprimer un ou plusieurs stashes (par sha, la ref est résolue à chaque drop)
+# Drop one or more stashes (by sha, the ref is resolved on each drop)
 _stash_drop() {
   local count=$# prompt ref sha ok=0 ko=0
   [[ $count -gt 0 ]] || return 0
@@ -774,14 +774,14 @@ _stash_drop() {
   fi
 }
 
-# Afficher le diff complet dans less, sur le terminal
+# Show the full diff in less, on the terminal
 _stash_show() {
   local sha="$1" tty="${_WT_STASH_TTY:-/dev/tty}"
   _stash_ref_of "$sha" >/dev/null || return 1
   _stash_patch "$sha" --color=always --no-ext-diff | less -R -+F >"$tty"
 }
 
-# Exporter un stash en .patch (untracked et binaires inclus)
+# Export a stash as .patch (untracked and binary files included)
 _stash_export() {
   local sha="$1" ref dir short name file
   ref=$(_stash_ref_of "$sha") || return 1
@@ -802,8 +802,8 @@ _stash_export() {
   fi
 }
 
-# Renommer un stash sans toucher au working tree: git stash store du même
-# commit avec le nouveau message, puis drop de l'ancienne entrée
+# Rename a stash without touching the working tree: git stash store of the
+# same commit with the new message, then drop of the old entry
 _stash_rename() {
   local sha="$1" new_msg
   _stash_ref_of "$sha" >/dev/null || return 1
@@ -811,14 +811,14 @@ _stash_rename() {
   local old_msg="$_STASH_MSG" prefix=""
   new_msg=$(ui_input "New stash message:" "$old_msg") || return 0
   [[ -n "$new_msg" ]] || return 0
-  # Garder "On <branche>: " pour la colonne branch
+  # Keep "On <branch>: " for the branch column
   [[ -n "$_STASH_BRANCH" ]] && prefix="On ${_STASH_BRANCH}: "
 
   local ref="$_STASH_REF" n
   n="${ref#stash@\{}"
   n="${n%\}}"
   if [[ "$n" == "0" ]]; then
-    # store n'ajoute pas d'entrée si refs/stash pointe déjà sur ce commit
+    # store adds no entry if refs/stash already points to this commit
     if ! git stash drop -q "$ref" >&2; then
       msg_error "Error renaming stash"
       return 1
@@ -836,7 +836,7 @@ _stash_rename() {
     msg_error "Error renaming stash"
     return 1
   fi
-  # L'ancienne entrée est décalée d'un cran par le store
+  # The old entry is shifted by one by the store
   local old="stash@{$((n + 1))}"
   if [[ "$(git rev-parse -q --verify "$old" 2>/dev/null)" == "$sha" ]] && \
      git stash drop -q "$old" >&2; then
@@ -846,8 +846,8 @@ _stash_rename() {
   fi
 }
 
-# Exécute une action du menu stash: _stash_run <action> [sha...]
-# stdout: uniquement le chemin d'un worktree à ouvrir. Retour 3 = quitter le menu.
+# Run a stash menu action: _stash_run <action> [sha...]
+# stdout: only the path of a worktree to open. Return 3 = leave the menu.
 _stash_run() {
   local action="$1"
   shift
@@ -871,7 +871,7 @@ _stash_run() {
   esac
 }
 
-# Sous-menu d'actions pour un stash -> action choisie sur stdout
+# Actions submenu for a stash -> chosen action on stdout
 _stash_action_menu() {
   local sha="$1"
   _stash_lookup "$sha" || return 1
@@ -883,11 +883,11 @@ _stash_action_menu() {
   blocked=$(_stash_conflict_files blocked "$conflicts")
   likely=$(_stash_conflict_files conflict "$conflicts")
 
-  # Construire le menu depuis la table des raccourcis
+  # Build the menu from the shortcut table
   local menu_options="" line key hint action scope section short label
   while IFS='|' read -r key hint action scope section short label; do
     [[ "$scope" == "stash" ]] || continue
-    # L'option Claude seulement si de vrais conflits sont possibles
+    # Claude option only when real conflicts are possible
     if [[ "$action" == "claude" ]] && [[ -z "$likely" || -n "$blocked" ]]; then
       continue
     fi
@@ -945,7 +945,7 @@ menu_stash() {
     formatted_list=$(_format_stash_list)
 
     if [[ -z "$formatted_list" ]]; then
-      # Proposer de créer un stash
+      # Offer to create a stash
       local empty_header="${C_BOLD}No stashes${C_RESET}"
       local empty_footer
       empty_footer=$(_stash_footer new partial)
@@ -977,13 +977,13 @@ menu_stash() {
         *)                    return 1 ;;
       esac
     else
-      # Header avec titre stylé
+      # Header with a styled title
       local header="${C_BOLD}Stashes${C_RESET}
 ref         │ age  │ files │ branch       │ message
 ────────────┴──────┴───────┴──────────────┴─────────────────────────────"
       local footer="Enter actions · Space select · ? help"
 
-      # Afficher les stashes avec actions. Champ 2 (caché) = sha du stash.
+      # List the stashes with their actions. Field 2 (hidden) = stash sha.
       local result
       # shellcheck disable=SC2016 # expanded by the preview shell
       result=$(printf '%s\n' "$formatted_list" | \
@@ -1013,9 +1013,9 @@ ref         │ age  │ files │ branch       │ message
       if [[ -n "$key" ]]; then
         action=$(_stash_key_action "$key")
       else
-        # Esc ou aucune sélection
+        # Esc or no selection
         [[ ${#shas[@]} -gt 0 ]] || return 1
-        # Enter: menu d'actions pour le premier stash sélectionné
+        # Enter: actions menu for the first selected stash
         action=$(_stash_action_menu "${shas[0]}")
         shas=("${shas[0]}")
       fi
@@ -1024,7 +1024,7 @@ ref         │ age  │ files │ branch       │ message
 
     out=$(_stash_run "$action" ${shas[@]+"${shas[@]}"})
     rc=$?
-    # Seul un chemin de worktree existant peut sortir sur stdout
+    # Only an existing worktree path may reach stdout
     out="${out##*$'\n'}"
     if [[ -n "$out" && -d "$out" ]]; then
       printf '%s\n' "$out"
