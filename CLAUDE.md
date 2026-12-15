@@ -1,114 +1,115 @@
 # worktigre - Git Worktree Manager
 
-CLI bash interactif (`wt`) pour gérer les git worktrees avec fzf et gum, intégration GitHub/GitLab (gh/glab) et Claude Code.
+Interactive bash CLI (`wt`) to manage git worktrees with fzf and gum, with GitHub/GitLab (gh/glab) and Claude Code integration.
 
 ## Architecture
 
-Pas de framework, pas de build : du bash pur. `wt.sh` est le point d'entrée (installé sous le nom `wt-core`), il source les modules de `lib/`.
+No framework, no build: plain bash. `wt.sh` is the entry point (installed as `wt-core`), it sources the modules in `lib/`.
 
-| Fichier | Rôle |
-|---------|------|
-| `wt.sh` | Résolution du chemin réel (symlinks), flags (`--version`, `--help`, `--setup`, `--wizard`, `--update`, `--shell-init`, `--dev`, flags internes `--pr-preview`, `--issue-preview`, `--pr-status-preview`, `--worktree-preview`, `--generate-prompt`), template de la fonction shell `wt`, `main_menu()`, quick switch, `wt -` / `wt .` |
-| `lib/core.sh` | Couleurs, thème fzf, `wt_fzf` (wrapper fzf), config (parse sans `source`), messages stderr, détection de plateforme, `open_in_editor` |
-| `lib/ui.sh` | Wrappers gum (`ui_input`, `ui_confirm`, `ui_spin_fn`...) et logo responsive |
-| `lib/git.sh` | Liste et format des worktrees, icônes de statut, détection merged/squash, preview worktree, créations (nouvelle branche, branche existante, current, issue, PR/MR, forks), copie des `.env`, `setup_cli_auth` |
-| `lib/cli.sh` | Abstraction gh/glab : listes PR/MR et issues, état CI, previews |
-| `lib/prompts.sh` | Prompts Claude (`issue-auto`, `ci-fix`, `pr-review`, `pr-work`, `issue-work`) |
-| `lib/menus.sh` | Menus PR, issues, mode Claude, Create, Delete, Settings, wizards d'installation et de préférences |
-| `lib/stash.sh` | Menu stash (keymap unique `_STASH_KEYMAP` partagée par la liste et le sous-menu) |
+| File | Role |
+|------|------|
+| `wt.sh` | Real path resolution (symlinks), flags (`--version`, `--help`, `--setup`, `--wizard`, `--update`, `--shell-init`, `--dev`, internal flags `--pr-preview`, `--issue-preview`, `--pr-status-preview`, `--worktree-preview`, `--generate-prompt`), template of the `wt` shell function, `main_menu()`, quick switch, `wt -` / `wt .` |
+| `lib/core.sh` | Colors, fzf theme, `wt_fzf` (fzf wrapper), config (parsed without `source`), stderr messages, platform detection, `open_in_editor` |
+| `lib/ui.sh` | gum wrappers (`ui_input`, `ui_confirm`, `ui_spin_fn`...) and responsive logo |
+| `lib/git.sh` | Worktree list and format, status icons, merged/squash detection, worktree preview, creations (new branch, existing branch, current, issue, PR/MR, forks), `.env` copy, `setup_cli_auth` |
+| `lib/cli.sh` | gh/glab abstraction: PR/MR and issue lists, CI state, previews |
+| `lib/prompts.sh` | Claude prompts (`issue-auto`, `ci-fix`, `pr-review`, `pr-work`, `issue-work`) |
+| `lib/menus.sh` | PR, issue, Claude mode, Create, Delete and Settings menus, install and preferences wizards |
+| `lib/stash.sh` | Stash menu (single `_STASH_KEYMAP` keymap shared by the list and the submenu) |
 
-Emplacements de `lib/` selon l'install : à côté de `wt.sh` (clone, install script dans `~/.local/share/worktigre`), ou `<prefix>/lib/worktigre` (Homebrew). Les assets suivent la même logique.
+Location of `lib/` depending on the install: next to `wt.sh` (clone, install script in `~/.local/share/worktigre`), or `<prefix>/lib/worktigre` (Homebrew). Assets follow the same logic.
 
 ## Conventions
 
-- **Contrat stdout** : `wt-core` n'écrit sur stdout QUE le chemin du worktree cible, plus éventuellement une ligne `CLAUDE:<type>:<num>[:<mode>]`. Tout le reste va sur stderr (`msg*`, gum), ou sur `/dev/tty` pour `less`, les éditeurs terminal et `claude` lancé depuis le menu stash. La fonction shell `wt` lit stdout, fait le `cd` et lance Claude dans le worktree.
-- **fzf** : toujours passer par `wt_fzf`, jamais `fzf` directement. Le wrapper force bash pour les previews (fzf utilise `$SHELL`, souvent zsh ou fish) et transforme `--footer=` en ligne de header sur fzf < 0.63. Écrire `--footer="..."` et `--header="..."` avec `=`. Tout doit s'ouvrir avec fzf 0.29+.
-- **Compat** : bash 3.2 (bash système de macOS) et bash 5. Pas de tableaux associatifs, `${x,,}`, `mapfile`, `declare -g`. La fonction générée par `--shell-init` doit marcher sous zsh et bash.
-- **Pas de chemins en dur** du type `/usr/bin/git` (cassé sur NixOS).
-- **Pas de tiret cadratin** dans le code, les commentaires, les messages et la doc.
+- **Stdout contract**: `wt-core` writes ONLY the path of the target worktree on stdout, plus an optional `CLAUDE:<type>:<num>[:<mode>]` line. Everything else goes to stderr (`msg*`, gum), or to `/dev/tty` for `less`, terminal editors and `claude` started from the stash menu. The `wt` shell function reads stdout, runs the `cd` and starts Claude in the worktree.
+- **fzf**: always go through `wt_fzf`, never `fzf` directly. The wrapper forces bash for previews (fzf uses `$SHELL`, often zsh or fish) and turns `--footer=` into a header line on fzf < 0.63. Write `--footer="..."` and `--header="..."` with `=`. Everything must open with fzf 0.29+.
+- **Compatibility**: bash 3.2 (the macOS system bash) and bash 5. No associative arrays, `${x,,}`, `mapfile` or `declare -g`. The function generated by `--shell-init` must work in zsh and bash.
+- **No hardcoded paths** such as `/usr/bin/git` (broken on NixOS).
+- **No em dashes** in code, comments, messages and docs.
+- **English only** in code, comments, docs, commits and PRs.
 
-### Nommage des worktrees
+### Worktree naming
 
-- `{repo}-{branche}` avec `/` remplacé par `-` (ex : `myapp-feature-auth`), dans `WT_WORKTREE_DIR` ou à côté du repo principal
-- Review de PR : `{repo}-reviewing-{branche}`, le marqueur `-reviewing-` identifie un worktree de review
-- Issue : branche `{WT_FEATURE_PREFIX}{num}-{slug}`
-- PR de fork : branche `pr/{num}-{branche}` (`mr/...` sur GitLab)
-- From current : branche `temp/{branche}-{timestamp}`
+- `{repo}-{branch}` with `/` replaced by `-` (e.g. `myapp-feature-auth`), in `WT_WORKTREE_DIR` or next to the main repo
+- PR review: `{repo}-reviewing-{branch}`, the `-reviewing-` marker identifies a review worktree
+- Issue: branch `{WT_FEATURE_PREFIX}{num}-{slug}`
+- Fork PR: branch `pr/{num}-{branch}` (`mr/...` on GitLab)
+- From current: branch `temp/{branch}-{timestamp}`
 
-### Icônes worktree (`format_worktree_line()`)
+### Worktree icons (`format_worktree_line()`)
 
-Ligne : `<icône> <branche>[ *]<TAB><chemin absolu>`.
+Line: `<icon> <branch>[ *]<TAB><absolute path>`.
 
-| Icône | Couleur | Signification |
-|-------|---------|---------------|
-| `●` | dim | Branche par défaut |
-| `◌` | dim | HEAD détachée |
-| `★` | jaune | Jamais poussée (pas d'upstream du même nom) |
-| `○` | orange | Poussée, non mergée |
-| `◎` | magenta | Worktree de review |
-| `✓` | vert | Mergée (ancêtre, arbre identique, ou squash détecté via `git cherry` quand l'upstream a disparu) |
-| `*` | | Changements non committés |
+| Icon | Color | Meaning |
+|------|-------|---------|
+| `●` | dim | Default branch |
+| `◌` | dim | Detached HEAD |
+| `★` | yellow | Never pushed (no upstream of the same name) |
+| `○` | orange | Pushed, not merged |
+| `◎` | magenta | Review worktree |
+| `✓` | green | Merged (ancestor, identical tree, or squash detected through `git cherry` once the upstream is gone) |
+| `*` | | Uncommitted changes |
 
-### Lignes PR (`cli_pr_list()`)
+### PR lines (`cli_pr_list()`)
 
-Champs séparés par TAB : `#N` ou `!N` | CI + review | titre | `@auteur` | branche | cross-repo `1`/`0` | état CI `fail|pending|ok|none|draft`. Les menus n'affichent que les 4 premiers champs.
+TAB separated fields: `#N` or `!N` | CI + review | title | `@author` | branch | cross-repo `1`/`0` | CI state `fail|pending|ok|none|draft`. Menus only show the first 4 fields.
 
-| CI | Review | Signification |
-|----|--------|---------------|
-| `[ok]` | `✓` vert | CI ok / Approved |
-| `[fail]` | `✗` rouge | CI en échec / Changes requested |
-| `[..]` | `◀` magenta | CI en cours / Ma review est demandée |
-| `[--]` | | Pas de CI trouvée |
+| CI | Review | Meaning |
+|----|--------|---------|
+| `[ok]` | `✓` green | CI ok / Approved |
+| `[fail]` | `✗` red | CI failing / Changes requested |
+| `[..]` | `◀` magenta | CI running / My review is requested |
+| `[--]` | | No CI found |
 | `[draft]` | | Draft |
 
 ## Tests
 
-Framework : [BATS](https://github.com/bats-core/bats-core), en submodules (`git submodule update --init --recursive`).
+Framework: [BATS](https://github.com/bats-core/bats-core), as submodules (`git submodule update --init --recursive`).
 
 ```bash
-./tests/run.sh                          # tous les tests
-tests/bats/bin/bats tests/07-git.bats   # un fichier
+./tests/run.sh                          # all tests
+tests/bats/bin/bats tests/07-git.bats   # one file
 ```
 
-| Fichier | Couvre |
-|---------|--------|
-| `01-config.bats` | Config (lecture, écriture, quoting) |
-| `02-editor.bats` | Détection d'éditeur |
-| `03-platform.bats` | Détection de plateforme |
-| `04-worktree-dir.bats` | Dossier des worktrees |
-| `05-claude-mode.bats` | Modes Claude |
-| `06-cli-flags.bats` | Flags CLI |
-| `07-git.bats` | Worktrees, icônes, créations, forks, `.env` |
-| `08-stash.bats` | Menu stash |
-| `09-cli.bats` | gh/glab, état CI, prompts |
-| `10-menus.bats` | Menus, raccourcis, settings, wizards |
-| `11-entry.bats` | Point d'entrée, fonction shell, `wt_fzf`, config |
-| `12-packaging.bats` | install.sh, symlinks, complétion zsh, `--shell-init` |
-| `13-integration.bats` | Parcours de bout en bout |
+| File | Covers |
+|------|--------|
+| `01-config.bats` | Config (read, write, quoting) |
+| `02-editor.bats` | Editor detection |
+| `03-platform.bats` | Platform detection |
+| `04-worktree-dir.bats` | Worktree folder |
+| `05-claude-mode.bats` | Claude modes |
+| `06-cli-flags.bats` | CLI flags |
+| `07-git.bats` | Worktrees, icons, creations, forks, `.env` |
+| `08-stash.bats` | Stash menu |
+| `09-cli.bats` | gh/glab, CI state, prompts |
+| `10-menus.bats` | Menus, shortcuts, settings, wizards |
+| `11-entry.bats` | Entry point, shell function, `wt_fzf`, config |
+| `12-packaging.bats` | install.sh, symlinks, zsh completion, `--shell-init` |
+| `13-integration.bats` | End-to-end flows |
 
-Helpers dans `tests/test_helper/common.bash` : `load_wt`, `isolate_home`, `make_git_repo`, `stub_command`, `WT_ROOT`.
+Helpers in `tests/test_helper/common.bash`: `load_wt`, `isolate_home`, `make_git_repo`, `stub_command`, `WT_ROOT`.
 
-## Dépendances
+## Dependencies
 
 - **git**, **bash** 3.2+
-- **fzf** (requis), **gum** (requis), **jq** (requis)
-- **gh** / **glab** (optionnel) : intégration GitHub / GitLab
-- **claude** (optionnel) : fonctionnalités IA
+- **fzf** (required), **gum** (required), **jq** (required)
+- **gh** / **glab** (optional): GitHub / GitLab integration
+- **claude** (optional): AI features
 
 ## Config
 
-Fichier `~/.config/wt/config` (ou `WT_CONFIG_FILE`), lignes `KEY="valeur"`, lu sans `source`. Clés : `WT_EDITOR`, `WT_PLATFORM`, `WT_WORKTREE_DIR`, `WT_AUTO_CD`, `WT_FEATURE_PREFIX`, `WT_AUTO_FETCH`, `WT_CLAUDE_MODE`, `WT_LIST_LIMIT`. Une variable `WT_*` déjà présente dans l'environnement est prioritaire sur le fichier.
+File `~/.config/wt/config` (or `WT_CONFIG_FILE`), `KEY="value"` lines, read without `source`. Keys: `WT_EDITOR`, `WT_PLATFORM`, `WT_WORKTREE_DIR`, `WT_AUTO_CD`, `WT_FEATURE_PREFIX`, `WT_AUTO_FETCH`, `WT_CLAUDE_MODE`, `WT_LIST_LIMIT`. A `WT_*` variable already set in the environment takes priority over the file.
 
-## Mode dev
+## Dev mode
 
 ```bash
-# Depuis un clone : la fonction wt pointe vers le wt.sh local
+# From a clone: the wt function points to the local wt.sh
 eval "$(./wt.sh --dev)"
-# ou, avec la fonction déjà chargée, depuis un worktree du repo
+# or, with the function already loaded, from a worktree of the repo
 wt --dev
 
-# Revenir à wt-core du PATH
+# Back to wt-core from the PATH
 wt --release
 ```
 
-La fonction dev est générée par le même template que `--shell-init`, donc elle gère aussi le `cd`, `WT_AUTO_CD` et le lancement de Claude.
+The dev function is generated from the same template as `--shell-init`, so it also handles the `cd`, `WT_AUTO_CD` and starting Claude.
